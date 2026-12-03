@@ -1,0 +1,113 @@
+TASK SHEET — Kerala Real Estate Marketplace (KeraNivas)
+Date: 2026-11-27
+Workspace: /home/kiran/Desktop/project/medowa/real estate
+
+================================================================================
+1. WORKSPACE & SPECIFICATION ANALYSIS
+================================================================================
+- Inspected workspace directory (/home/kiran/Desktop/project/medowa/real estate) and confirmed initial clean state.
+- Reviewed complete Final Implementation Specification covering:
+  * Market & Languages: Kerala, India (14 districts, taluks, local bodies, localities) in English, Malayalam, and Hindi.
+  * 6 User Roles: Admin, Agent/Broker (+ subordinate agents), Builder/Developer, Property Owner, Buyer/Tenant, Channel Partner.
+  * 5 Property Categories: Residential, Commercial, Land, Projects, Rental Properties.
+  * 3 Revenue Engines: Subscriptions (Free, Monthly, Quarterly, Annual), Independent Commissions (Platform, Agent/Broker, Channel Partner), and Advertising (9 placements).
+  * Mandatory Admin Property Approval workflow (12 statuses) and K-RERA compliance.
+  * Centralized Double-Entry Wallet & Financial Ledger system.
+
+================================================================================
+2. DETAILED IMPLEMENTATION PLAN DELIVERED
+================================================================================
+- Produced a full end-to-end technical and execution plan including:
+  * Pre-build blockers & India compliance sign-offs: RBI PPI/Payment Aggregator wallet structure (open policy decision on withdrawing unused top-ups vs. earned commissions only), GST (18%), TDS (Section 194H), K-RERA verification, and checkout UX reconciliation.
+  * Early third-party onboarding checklist (Razorpay/Cashfree KYC, WhatsApp Business API, AWS ap-south-1, Google Maps, Firebase, Domain/DNS).
+  * 5 pre-development deliverables (UI/UX Specs, PostgreSQL+PostGIS ERD, OpenAPI /api/v1 Spec, Financial/Proration Math Spec, Module Backlog).
+  * Target architecture mapping (Next.js, React Admin, Laravel /api/v1, PostgreSQL + PostGIS, OpenSearch, Redis, AWS S3 + CloudFront, Flutter).
+  * Phased build roadmap (Phases A–G) and Release 1 (Web MVP) vs. Release 2 (Full Automation & Mobile) strategy.
+
+================================================================================
+3. FIGMA UI DESIGN SYSTEM & SCREENS CREATED
+================================================================================
+- Created new Figma Design file:
+  * Name: "Kerala Real Estate Marketplace — UI Design"
+  * URL: https://www.figma.com/design/ywnHOMpIBGuaV5xAjRagzf
+  * File Key: ywnHOMpIBGuaV5xAjRagzf
+
+A. Page 1: "01 • Design System & Components"
+- Created Variable Collections:
+  * Primitives (Emerald, Gold, Slate, Status colors)
+  * Color (Light mode semantic aliases with scopes & WEB/ANDROID/iOS code syntax)
+  * Spacing & Radius (spacing/xs–xl, radius/sm–full)
+- Created Text & Effect Styles:
+  * 10 multilingual text styles (Plus Jakarta Sans, Inter, Noto Sans Malayalam, Noto Sans Devanagari)
+  * 2 shadow effect styles (shadow/card, shadow/elevated)
+- Built Foundations showcase board and reusable main components:
+  * Button (Primary, Secondary, Outline, Gold variants)
+  * StatusBadge (Published, Pending, InfoRequired, Rejected, Sponsored, RERA)
+  * KPICard, PropertyCard, LanguageSwitcher (EN | മലയാളം | हिन्दी), WalletBucketCard
+- Visually inspected screenshots and fixed mixed-script typography rendering and K-RERA badge label override on PropertyCard.
+
+B. Page 2: "02 • Public Web & Mobile"
+- Built 3 Desktop Web screens (1440px):
+  1. Public Marketplace Homepage (multilingual header, Kerala hierarchy hero search, explicitly disclosed SPONSORED AD banner, 5 property categories, 4 featured verified listings)
+  2. Search & PostGIS Map Split View (transliterated search chip, search banner ad, 2x2 property grid, interactive map pins)
+  3. Property Detail, Multilingual & Site Visit View (Kerala geo breadcrumb, gallery, preserved English/Malayalam/Hindi descriptions, broker/sub-agent card, site visit & WhatsApp enquiry card)
+- Built 2 Flutter Mobile app screens (390x844px):
+  4. Mobile App Home (language switcher, search, sponsored mobile ad, featured property card)
+  5. Mobile Wallet & Site Visits (wallet bucket card, Add Money/Withdraw actions, confirmed site visit card)
+- Visually inspected screenshots and refined homepage grid padding/spacing (1440px alignment) and transparent nested auto-layout containers.
+
+C. Page 3: "03 • Six Role Dashboards & Wallet"
+- Built all 6 Role Dashboards (1440x940px):
+  1. Admin Dashboard: MFA badge, separated Platform Revenue vs. Pass-Through Commission Payables KPIs, Mandatory Property Approval Queue
+  2. Agent / Broker Dashboard: Subordinate agent hierarchy, independent 1% Platform vs. 2% Agent commission ledger, CRM follow-ups & site visits
+  3. Builder / Developer Dashboard: K-RERA verified project header and Tower -> Floor -> Unit availability matrix
+  4. Property Owner Dashboard: My Properties with Admin verification feedback ("Information Required" reason), draft & boost promotion CTAs
+  5. Buyer / Tenant Dashboard: Side-by-side Property Comparison Matrix, favourites, and scheduled appointments
+  6. Channel Partner Dashboard: Unique referral ID (KERA-CP-4092), locked first-touch attribution tracker, duplicate checks, and payout status
+- Built Centralized Wallet, Double-Entry Ledger & Subscription Plans screen:
+  7. 3 separate wallet buckets (Top-Up Service Credits, Earned Commissions Withdrawable, Reserved/Blocked Holds), 4-tier subscription matrix (Free, Monthly, Quarterly, Annual) with prorated upgrade credit, and immutable double-entry ledger table with GST/TDS tracking.
+- Visually inspected all 7 dashboard/wallet screenshots and confirmed clean layout with no clipping or overlap.
+
+================================================================================
+4. PROJECT TRACKING
+================================================================================
+- Created tasksheet.txt in the workspace documenting all completed tasks from today's session.
+
+
+================================================================================
+5. SCOPE UPDATE — 5-ROLE V1 BASELINE & PAY-PER-ENQUIRY WALLET UNLOCK (2026-12-02)
+================================================================================
+- Finalized v1 Role Scope (5 Active Roles):
+  * Active v1 Roles: Admin, Agent/Broker (+ subordinate agents), Builder/Developer, Property Owner, Buyer/Tenant.
+  * Deferred Channel Partner role & referral affiliate payouts to Phase 2.
+- Added Pay-Per-Enquiry Wallet Unlock Model:
+  * Brokers, Builders, and Property Owners receive a masked preview of buyer enquiries (property, district, budget, masked contact, OTP-verified badge).
+  * Full buyer contact details unlock immediately upon clicking "Unlock Enquiry" and deducting the Admin-configured fee from the lister's Wallet (Top-Up Credits).
+  * Safeguards: Single unlock per enquiry/organization (never double-charged), Buyer OTP verification, duplicate enquiry cooldown, Admin-configurable pricing by category/plan/role, and Admin spam refund support.
+- Updated Figma Design (https://www.figma.com/design/ywnHOMpIBGuaV5xAjRagzf):
+  * Page 1: Updated Foundations subtitle to 5 Active Roles (v1) & Pay-Per-Enquiry Unlocks.
+  * Page 3 ("03 • Five Role Dashboards & Wallet (v1)"):
+    - Admin Dashboard: Added Enquiry Unlock Revenue KPI and Admin Enquiry Unlock Pricing Rules table.
+    - Agent/Broker, Builder/Developer & Property Owner Dashboards: Added Masked Enquiry Inbox + Pay-to-Unlock via Wallet panels.
+    - Channel Partner Dashboard: Marked with PHASE 2 — DEFERRED banner.
+    - Centralized Wallet Ledger: Added TXN-99440 Enquiry Unlock debit entry.
+
+================================================================================
+6. BACKEND (DJANGO + POSTGIS) & FRONTEND (NEXT.JS REACT) IMPLEMENTATION (2026-12-02)
+================================================================================
+- Infrastructure:
+  * Created docker-compose.yml running PostGIS 16 (keranivas_postgis on port 5433) and Redis 7 (keranivas_redis on port 6379) + .env/.env.example.
+- Backend (Python 3.12 + Django 5.1.15 + GeoDjango + DRF + Celery + OpenAPI):
+  * Implemented 8 domain apps under backend/apps/:
+    - accounts: 5-role v1 multi-role RBAC (ADMIN, AGENT_BROKER, BUILDER, OWNER, BUYER), Brokerage/Builder organizations, subordinate agent support, and immutable AuditLog.
+    - locations: Kerala 14 Districts -> Taluks -> Local Bodies -> Localities with PostGIS coordinates and transliterated search aliases.
+    - properties: 5 categories, 12-status mandatory Admin approval workflow, localized EN/ML/HI content preserving original text, and Builder Project->Building->Floor->Unit hierarchy.
+    - wallet: Double-entry immutable WalletLedgerEntry (Top-Up Service Credits, Earned Commissions, Reserved Holds), row-locked atomic WalletService, idempotent top-ups, and TDS bank withdrawal requests.
+    - enquiries: Masked buyer preview, Admin-configurable EnquiryUnlockRule pricing, single-charge org-scoped Pay-Per-Enquiry Wallet Unlock (EnquiryUnlockService), and SiteVisit tracking.
+    - subscriptions, commissions, ads: 4 billing periods with proration credit calculation, independent Platform vs. Agent/Broker commission entries, and Admin-approved Sponsored Ad campaigns.
+  * Exposed versioned /api/v1/ endpoints with drf-spectacular Swagger UI (/api/v1/docs/).
+  * Ran migrations and seeded 14 Kerala districts, 5-role demo users, sample properties, enquiry pricing rules, subscription plans, and ad campaign (seed_kerala_demo).
+  * Verified Django system checks and ran unit tests (`python manage.py test`): 2/2 passed.
+- Frontend (Next.js 16.4.6 React + TypeScript + Tailwind CSS):
+  * Implemented Figma-matched design tokens, multilingual EN/ML/HI switcher (Plus Jakarta Sans, Inter, Noto Sans Malayalam, Noto Sans Devanagari), public marketplace homepage (/), property detail & enquiry page (/properties/[id]), quick demo role login (/login), and 5-role Dashboard + Wallet + Pay-Per-Enquiry Unlock portal (/dashboard).
+  * Verified Next.js production build and TypeScript check (`npm run build`): passed cleanly.
