@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/Navbar";
 import { AdminReviewModal, StatusPill } from "@/components/AdminReviewModal";
+import { BuilderInventoryPanel, BuilderProject } from "@/components/BuilderInventoryPanel";
+import { ProfileSettingsPanel } from "@/components/ProfileSettingsPanel";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatINR } from "@/lib/i18n";
@@ -83,25 +85,9 @@ interface FinanceOverview {
   queues: { pending_property_approvals: number; pending_ad_approvals: number };
 }
 
-interface BuilderProject {
-  id: number;
-  name: string;
-  k_rera_project_id: string;
-  locality_name: string;
-  buildings: {
-    id: number;
-    name: string;
-    floors: {
-      id: number;
-      floor_number: number;
-      units: { id: number; unit_code: string; bhk_label: string; price_inr: string; status: string }[];
-    }[];
-  }[];
-}
-
 export default function DashboardPage() {
   const { user, loading, logout } = useAuth();
-  const [tab, setTab] = useState<"overview" | "enquiries" | "wallet" | "listings" | "builder">("overview");
+  const [tab, setTab] = useState<"overview" | "enquiries" | "wallet" | "listings" | "builder" | "profile">("overview");
   const [wallet, setWallet] = useState<WalletSummary | null>(null);
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>([]);
   const [plans, setPlans] = useState<PlanItem[]>([]);
@@ -274,6 +260,7 @@ export default function DashboardPage() {
               ...(user.active_role === "BUILDER" || user.active_role === "ADMIN"
                 ? [{ id: "builder", label: "Builder Unit Matrix" }]
                 : []),
+              { id: "profile", label: "Profile & Settings" },
             ].map((item) => (
               <button
                 key={item.id}
@@ -644,35 +631,9 @@ export default function DashboardPage() {
           })()}
 
         {/* BUILDER UNIT INVENTORY */}
-        {(tab === "builder" || (tab === "overview" && user.active_role === "BUILDER")) &&
-          builderProjects.length > 0 && (
-            <section className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4">
-              <h2 className="font-display font-semibold text-lg">
-                Builder Inventory: {builderProjects[0].name} ({builderProjects[0].k_rera_project_id})
-              </h2>
-              {builderProjects[0].buildings.map((b) => (
-                <div key={b.id} className="space-y-3">
-                  <div className="text-sm font-semibold text-[#0B5D47]">{b.name}</div>
-                  {b.floors.map((fl) => (
-                    <div key={fl.id} className="flex flex-wrap items-center gap-3">
-                      <span className="w-20 text-xs font-semibold text-[#475569]">Floor {fl.floor_number}</span>
-                      {fl.units.map((u) => (
-                        <div
-                          key={u.id}
-                          className="px-3 py-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-xs"
-                        >
-                          <strong>{u.unit_code}</strong> • {formatINR(u.price_inr)} •{" "}
-                          <span className={u.status === "AVAILABLE" ? "text-[#15803D] font-semibold" : "text-[#B45309]"}>
-                            {u.status}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </section>
-          )}
+        {(tab === "builder" || (tab === "overview" && user.active_role === "BUILDER")) && (
+          <BuilderInventoryPanel projects={builderProjects} onRefresh={loadData} />
+        )}
 
         {/* WALLET TOP-UP, SUBSCRIPTIONS & DOUBLE-ENTRY LEDGER */}
         {tab === "wallet" && wallet && (
@@ -779,6 +740,8 @@ export default function DashboardPage() {
             </section>
           </div>
         )}
+
+        {tab === "profile" && <ProfileSettingsPanel />}
       </main>
       {reviewingProp && (
         <AdminReviewModal

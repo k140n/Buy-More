@@ -10,7 +10,14 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.accounts.permissions import IsAdminRole
-from apps.accounts.views import AuditLogListView, MeView, RegisterView, SubordinateTeamView
+from apps.accounts.views import (
+    AuditLogListView,
+    ChangePasswordView,
+    MeView,
+    PublicBuilderProfileView,
+    RegisterView,
+    SubordinateTeamView,
+)
 from apps.ads.models import AdCampaign
 from apps.ads.views import ActivePublicAdsView, AdPackageListView, AdminApproveAdView, CreateAdCampaignView
 from apps.commissions.models import CommissionEntry
@@ -33,7 +40,15 @@ from apps.locations.views import (
 from apps.properties.models import ListingStatus, Property
 from apps.properties.views import (
     AdminPropertyDecisionView,
+    BuilderBuildingCreateView,
+    BuilderBuildingDetailView,
+    BuilderFloorCreateView,
+    BuilderFloorDetailView,
     BuilderInventoryView,
+    BuilderProjectCreateView,
+    BuilderProjectDetailView,
+    BuilderUnitCreateView,
+    BuilderUnitUpdateView,
     PropertyDetailView,
     PropertyDocumentUploadView,
     PropertyEditView,
@@ -118,7 +133,9 @@ urlpatterns = [
     path("api/v1/auth/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/v1/auth/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/v1/auth/me/", MeView.as_view(), name="me"),
+    path("api/v1/auth/change-password/", ChangePasswordView.as_view(), name="change_password"),
     path("api/v1/team/", SubordinateTeamView.as_view(), name="subordinate_team"),
+    path("api/v1/builders/<int:pk>/", PublicBuilderProfileView.as_view(), name="public_builder_profile"),
     path("api/v1/admin/audit-logs/", AuditLogListView.as_view(), name="audit_logs"),
     # Kerala Location Hierarchy & Auto-Lookup APIs
     path("api/v1/locations/districts/", DistrictListView.as_view(), name="districts"),
@@ -139,6 +156,14 @@ urlpatterns = [
     path("api/v1/properties/<int:pk>/resubmit/", PropertyResubmitView.as_view(), name="property_resubmit"),
     path("api/v1/admin/properties/<int:pk>/decision/", AdminPropertyDecisionView.as_view(), name="property_decision"),
     path("api/v1/builder/inventory/", BuilderInventoryView.as_view(), name="builder_inventory"),
+    path("api/v1/builder/projects/", BuilderProjectCreateView.as_view(), name="builder_project_create"),
+    path("api/v1/builder/projects/<int:project_id>/", BuilderProjectDetailView.as_view(), name="builder_project_detail"),
+    path("api/v1/builder/projects/<int:project_id>/buildings/", BuilderBuildingCreateView.as_view(), name="builder_building_create"),
+    path("api/v1/builder/buildings/<int:building_id>/", BuilderBuildingDetailView.as_view(), name="builder_building_detail"),
+    path("api/v1/builder/buildings/<int:building_id>/floors/", BuilderFloorCreateView.as_view(), name="builder_floor_create"),
+    path("api/v1/builder/floors/<int:floor_id>/", BuilderFloorDetailView.as_view(), name="builder_floor_detail"),
+    path("api/v1/builder/floors/<int:floor_id>/units/", BuilderUnitCreateView.as_view(), name="builder_unit_create"),
+    path("api/v1/builder/units/<int:unit_id>/", BuilderUnitUpdateView.as_view(), name="builder_unit_update"),
     # Enquiries (Masked Preview + Pay-Per-Enquiry Wallet Unlock) & Site Visits
     path("api/v1/enquiries/", EnquiryListCreateView.as_view(), name="enquiries"),
     path("api/v1/enquiries/<int:pk>/unlock/", EnquiryUnlockView.as_view(), name="enquiry_unlock"),

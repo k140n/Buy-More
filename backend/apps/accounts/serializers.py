@@ -5,7 +5,28 @@ from .models import AuditLog, Organization, RoleCode, User, UserRole
 class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
-        fields = ["id", "name", "org_type", "k_rera_reg_no", "gstin", "is_verified"]
+        fields = [
+            "id",
+            "name",
+            "org_type",
+            "k_rera_reg_no",
+            "gstin",
+            "logo_url",
+            "banner_url",
+            "tagline",
+            "bio",
+            "established_year",
+            "completed_projects_count",
+            "ongoing_projects_count",
+            "total_sqft_delivered",
+            "certifications",
+            "operating_districts",
+            "office_address",
+            "public_phone",
+            "public_email",
+            "website_url",
+            "is_verified",
+        ]
 
 
 class UserSerializer(serializers.ModelSerializer):

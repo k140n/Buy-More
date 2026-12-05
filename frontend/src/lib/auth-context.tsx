@@ -8,11 +8,36 @@ export interface UserProfile {
   id: number;
   username: string;
   first_name: string;
+  last_name?: string;
   email: string;
   phone: string;
   preferred_language: Lang;
   active_role: "ADMIN" | "AGENT_BROKER" | "BUILDER" | "OWNER" | "BUYER";
-  organization?: { id: number; name: string; org_type: string; k_rera_reg_no: string } | null;
+  k_rera_agent_no?: string;
+  is_kyc_verified?: boolean;
+  is_subordinate_agent?: boolean;
+  organization?: {
+    id: number;
+    name: string;
+    org_type: string;
+    k_rera_reg_no: string;
+    gstin?: string;
+    logo_url?: string;
+    banner_url?: string;
+    tagline?: string;
+    bio?: string;
+    established_year?: number | null;
+    completed_projects_count?: number;
+    ongoing_projects_count?: number;
+    total_sqft_delivered?: string;
+    certifications?: string[];
+    operating_districts?: string[];
+    office_address?: string;
+    public_phone?: string;
+    public_email?: string;
+    website_url?: string;
+    is_verified?: boolean;
+  } | null;
 }
 
 interface AuthCtx {

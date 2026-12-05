@@ -8,16 +8,20 @@ import {
   CalendarCheck,
   Car,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   ExternalLink,
   Heart,
   Layers,
   MapPin,
+  Maximize2,
   MessageSquare,
   Navigation,
   Share2,
   ShieldCheck,
   Sparkles,
+  X,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { PropertyFinancialTools } from "@/components/PropertyFinancialTools";
@@ -32,6 +36,7 @@ function PropertyDetailContent() {
   const [prop, setProp] = useState<PropertyItem | null>(null);
   const [similar, setSimilar] = useState<PropertyItem[]>([]);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const [descLang, setDescLang] = useState<Lang>(lang);
   const [buyerName, setBuyerName] = useState("");
@@ -155,8 +160,8 @@ function PropertyDetailContent() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-8 space-y-6">
+        <div className="space-y-6">
+          <div className="space-y-6">
             {prop.status !== "PUBLISHED" && (
               <div className="p-3.5 rounded-xl bg-[#FEF8EC] border border-[#C88A24] text-[#B45309] text-xs font-semibold">
                 Preview Mode — Status: {prop.status.replace(/_/g, " ")}. This listing is only visible to you and Admin until published.
@@ -171,11 +176,6 @@ function PropertyDetailContent() {
               ) : (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] text-xs font-semibold">
                   {prop.status.replace(/_/g, " ")}
-                </span>
-              )}
-              {prop.k_rera_number && (
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#ECFDF5] text-[#0B5D47] text-xs font-semibold">
-                  <ShieldCheck className="w-3.5 h-3.5" /> K-RERA: {prop.k_rera_number}
                 </span>
               )}
               <span className="px-3 py-1 rounded-full bg-[#F1F5F9] text-[#475569] text-xs font-semibold">
@@ -224,14 +224,68 @@ function PropertyDetailContent() {
 
             {/* Interactive Photo Gallery */}
             <div className="space-y-3">
-              <div className="h-80 sm:h-96 rounded-2xl bg-gradient-to-br from-[#D9ECE5] to-[#ECFDF5] border border-[#E2E8F0] overflow-hidden relative">
+              <div className="h-80 sm:h-[440px] rounded-2xl bg-gradient-to-br from-[#D9ECE5] to-[#ECFDF5] border border-[#E2E8F0] overflow-hidden relative">
                 {prop.images && prop.images.length > 0 ? (
                   <>
                     <img
                       src={prop.images[activeImageIdx]?.image_url || prop.images[0].image_url}
                       alt={activeContent?.title || "Property photo"}
-                      className="w-full h-full object-cover"
+                      onClick={() => setLightboxOpen(true)}
+                      className="w-full h-full object-cover cursor-zoom-in"
                     />
+                    {prop.k_rera_number && (
+                      <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-xs text-white text-xs font-semibold shadow-sm">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#34D399]" />
+                        K-RERA: {prop.k_rera_number}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setLightboxOpen(true)}
+                      title="View Fullscreen"
+                      className="absolute top-3 right-3 p-2 rounded-full bg-black/55 hover:bg-black/75 text-white transition cursor-pointer"
+                    >
+                      <Maximize2 className="w-4 h-4" />
+                    </button>
+                    {prop.images.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const total = prop.images?.length || 1;
+                            setActiveImageIdx((idx) => (idx - 1 + total) % total);
+                          }}
+                          aria-label="Previous photo"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/55 hover:bg-black/80 text-white shadow-md transition cursor-pointer"
+                        >
+                          <ChevronLeft className="w-5 h-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const total = prop.images?.length || 1;
+                            setActiveImageIdx((idx) => (idx + 1) % total);
+                          }}
+                          aria-label="Next photo"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/55 hover:bg-black/80 text-white shadow-md transition cursor-pointer"
+                        >
+                          <ChevronRight className="w-5 h-5" />
+                        </button>
+                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/50 backdrop-blur-xs">
+                          {prop.images.map((img, idx) => (
+                            <button
+                              type="button"
+                              key={img.id}
+                              onClick={() => setActiveImageIdx(idx)}
+                              aria-label={`View photo ${idx + 1}`}
+                              className={`h-2 rounded-full transition-all cursor-pointer ${
+                                activeImageIdx === idx ? "w-5 bg-white" : "w-2 bg-white/60 hover:bg-white/90"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
                     {prop.images[activeImageIdx]?.caption && (
                       <div className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-black/60 text-white text-xs">
                         {prop.images[activeImageIdx].caption}
@@ -264,6 +318,92 @@ function PropertyDetailContent() {
               )}
             </div>
 
+            {/* Full-Width Price & Send Enquiry Card (Directly Below Photo) */}
+            <section id="enquiry-box" className="bg-white rounded-2xl border border-[#E2E8F0] p-6 shadow-sm space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+                <div>
+                  <div className="font-display text-3xl font-bold text-[#0B5D47]">
+                    {formatINR(prop.price_inr)}
+                    {prop.transaction_type === "RENT" ? <span className="text-sm font-medium text-[#475569]"> / mo</span> : null}
+                  </div>
+                  <div className="text-xs font-semibold text-[#475569] mt-1">
+                    {perSqft ? `₹${perSqft.toLocaleString("en-IN")} / sq.ft` : ""}
+                    {perSqft && perCent ? " • " : ""}
+                    {perCent ? `${formatINR(perCent)} / Cent` : ""}
+                    {(perSqft || perCent) ? " • " : ""}
+                    {prop.category} • {prop.transaction_type}
+                    {prop.area_sqft ? ` • ${prop.area_sqft} sq.ft` : ""}
+                    {prop.plot_cents ? ` • ${prop.plot_cents} Cents` : ""}
+                  </div>
+                </div>
+
+                <div className="px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs space-y-0.5 sm:text-right">
+                  <div className="font-semibold text-[#0F172A]">
+                    Listed by:{" "}
+                    {prop.organization ? (
+                      <Link
+                        href={`/builders/${prop.organization}`}
+                        className="text-[#0B5D47] hover:underline inline-flex items-center gap-1"
+                      >
+                        {prop.organization_name || prop.owner_name}
+                        <ExternalLink className="w-3 h-3" />
+                      </Link>
+                    ) : (
+                      prop.organization_name || prop.owner_name
+                    )}
+                  </div>
+                  <div className="text-[#475569]">Ownership declaration &amp; verification completed</div>
+                </div>
+              </div>
+
+              {prop.status === "PUBLISHED" ? (
+                <form onSubmit={sendEnquiry} className="space-y-3">
+                  <h3 className="font-display font-semibold text-sm flex items-center gap-1.5">
+                    <CalendarCheck className="w-4 h-4 text-[#0B5D47]" />
+                    Send Enquiry / Book Site Visit
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+                    <input
+                      value={buyerName}
+                      onChange={(e) => setBuyerName(e.target.value)}
+                      placeholder={user?.first_name || "Your Full Name"}
+                      className="md:col-span-3 px-3 py-2.5 rounded-[10px] border border-[#E2E8F0] text-sm"
+                    />
+                    <input
+                      value={buyerPhone}
+                      onChange={(e) => setBuyerPhone(e.target.value)}
+                      placeholder={user?.phone || "+91 98470 00000"}
+                      className="md:col-span-3 px-3 py-2.5 rounded-[10px] border border-[#E2E8F0] text-sm"
+                    />
+                    <input
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      placeholder="I would like to schedule a site visit this weekend."
+                      className="md:col-span-4 px-3 py-2.5 rounded-[10px] border border-[#E2E8F0] text-sm"
+                    />
+                    <button
+                      type="submit"
+                      className="md:col-span-2 py-2.5 px-4 rounded-[10px] bg-[#0B5D47] hover:bg-[#074434] text-white text-sm font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    >
+                      <MessageSquare className="w-4 h-4 shrink-0" />
+                      <span>Submit</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
+                  Public enquiries are disabled while this listing is in <strong>{prop.status}</strong> status.
+                </div>
+              )}
+
+              {statusMsg && (
+                <div className="p-3 rounded-lg bg-[#DCFCE7] text-[#15803D] text-xs font-medium">{statusMsg}</div>
+              )}
+              {errorMsg && (
+                <div className="p-3 rounded-lg bg-[#FEE2E2] text-[#B91C1C] text-xs font-medium">{errorMsg}</div>
+              )}
+            </section>
+
             {/* Overview & Kerala Specifications Matrix */}
             <section className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4">
               <h2 className="font-display font-semibold text-lg">Property Specifications &amp; Legal Overview</h2>
@@ -276,6 +416,90 @@ function PropertyDetailContent() {
                 ))}
               </div>
             </section>
+
+            {/* Live Builder Project Unit Availability Matrix */}
+            {prop.project_inventory && prop.project_inventory.buildings.length > 0 && (
+              <section className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display font-semibold text-lg text-[#0F172A]">
+                      Live Tower &amp; Unit Availability
+                    </h2>
+                    <p className="text-xs text-[#64748B] mt-0.5">
+                      {prop.project_inventory.name} • {prop.project_inventory.k_rera_project_id}
+                      {prop.project_inventory.possession_date
+                        ? ` • Possession: ${prop.project_inventory.possession_date}`
+                        : ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                    <span className="px-2.5 py-1 rounded-full bg-[#F0FDF4] text-[#15803D]">
+                      Available: {prop.project_inventory.summary?.AVAILABLE ?? 0}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-[#FFFBEB] text-[#B45309]">
+                      On Hold: {prop.project_inventory.summary?.ON_HOLD ?? 0}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#1D4ED8]">
+                      Booked: {prop.project_inventory.summary?.BOOKED ?? 0}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-[#F1F5F9] text-[#475569]">
+                      Sold: {prop.project_inventory.summary?.SOLD ?? 0}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {prop.project_inventory.buildings.map((b) => (
+                    <div key={b.id} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/60 p-4 space-y-3">
+                      <div className="text-sm font-bold text-[#0B5D47]">{b.name}</div>
+                      {b.floors.map((fl) => (
+                        <div key={fl.id} className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#E2E8F0]/70">
+                          <span className="w-20 text-xs font-semibold text-[#475569] shrink-0">
+                            Floor {fl.floor_number}
+                          </span>
+                          {fl.units.map((u) => {
+                            const isAvail = u.status === "AVAILABLE";
+                            const style =
+                              u.status === "AVAILABLE"
+                                ? "border-[#86EFAC] bg-[#F0FDF4] text-[#15803D] hover:border-[#0B5D47] cursor-pointer"
+                                : u.status === "ON_HOLD"
+                                  ? "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
+                                  : u.status === "BOOKED"
+                                    ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]"
+                                    : "border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B] opacity-75";
+                            return (
+                              <button
+                                key={u.id}
+                                type="button"
+                                disabled={!isAvail}
+                                onClick={() => {
+                                  setMessage(
+                                    `I am interested in Unit ${u.unit_code} (${b.name}, Floor ${fl.floor_number}, ${u.bhk_label}, ${u.area_sqft} sq.ft, ${formatINR(u.price_inr)}). Please share floor plan & availability.`
+                                  );
+                                  document.getElementById("enquiry-box")?.scrollIntoView({ behavior: "smooth" });
+                                }}
+                                title={isAvail ? "Click to enquire about this unit" : `Unit ${u.unit_code} is ${u.status}`}
+                                className={`px-3 py-2 rounded-xl border text-xs text-left transition ${style}`}
+                              >
+                                <div className="font-bold">
+                                  {u.unit_code} • {formatINR(u.price_inr)}
+                                </div>
+                                <div className="text-[11px] opacity-90">
+                                  {u.bhk_label} • {u.area_sqft} sq.ft • {u.status}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-[#64748B]">
+                  Tip: Click any <strong>AVAILABLE</strong> unit to pre-fill an enquiry for that specific flat.
+                </p>
+              </section>
+            )}
 
             {/* Multilingual Descriptions (Preserving User Original Text) */}
             <section className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4">
@@ -365,80 +589,6 @@ function PropertyDetailContent() {
               <PropertyFinancialTools priceInr={priceNum} />
             )}
           </div>
-
-          {/* Right Sticky Enquiry Card */}
-          <div className="lg:col-span-4">
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 shadow-md space-y-5 sticky top-24">
-              <div>
-                <div className="font-display text-3xl font-bold text-[#0B5D47]">
-                  {formatINR(prop.price_inr)}
-                  {prop.transaction_type === "RENT" ? <span className="text-sm font-medium text-[#475569]"> / mo</span> : null}
-                </div>
-                <div className="text-xs font-semibold text-[#475569] mt-1">
-                  {perSqft ? `₹${perSqft.toLocaleString("en-IN")} / sq.ft` : ""}
-                  {perSqft && perCent ? " • " : ""}
-                  {perCent ? `${formatINR(perCent)} / Cent` : ""}
-                </div>
-                <p className="text-xs text-[#64748B] mt-1">
-                  {prop.category} • {prop.transaction_type}
-                  {prop.area_sqft ? ` • ${prop.area_sqft} sq.ft` : ""}
-                  {prop.plot_cents ? ` • ${prop.plot_cents} Cents` : ""}
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs space-y-1">
-                <div className="font-semibold text-[#0F172A]">
-                  Listed by: {prop.organization_name || prop.owner_name}
-                </div>
-                <div className="text-[#475569]">Ownership declaration &amp; verification completed</div>
-              </div>
-
-              {prop.status === "PUBLISHED" ? (
-                <form onSubmit={sendEnquiry} className="space-y-3">
-                  <h3 className="font-display font-semibold text-sm flex items-center gap-1.5">
-                    <CalendarCheck className="w-4 h-4 text-[#0B5D47]" />
-                    Send Enquiry / Book Site Visit
-                  </h3>
-                  <input
-                    value={buyerName}
-                    onChange={(e) => setBuyerName(e.target.value)}
-                    placeholder={user?.first_name || "Your Full Name"}
-                    className="w-full px-3 py-2 rounded-[10px] border border-[#E2E8F0] text-sm"
-                  />
-                  <input
-                    value={buyerPhone}
-                    onChange={(e) => setBuyerPhone(e.target.value)}
-                    placeholder={user?.phone || "+91 98470 00000"}
-                    className="w-full px-3 py-2 rounded-[10px] border border-[#E2E8F0] text-sm"
-                  />
-                  <textarea
-                    rows={3}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    className="w-full px-3 py-2 rounded-[10px] border border-[#E2E8F0] text-sm"
-                  />
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 rounded-[10px] bg-[#0B5D47] hover:bg-[#074434] text-white text-sm font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5"
-                  >
-                    <MessageSquare className="w-4 h-4" />
-                    Submit Verified Enquiry
-                  </button>
-                </form>
-              ) : (
-                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
-                  Public enquiries are disabled while this listing is in <strong>{prop.status}</strong> status.
-                </div>
-              )}
-
-              {statusMsg && (
-                <div className="p-3 rounded-lg bg-[#DCFCE7] text-[#15803D] text-xs font-medium">{statusMsg}</div>
-              )}
-              {errorMsg && (
-                <div className="p-3 rounded-lg bg-[#FEE2E2] text-[#B91C1C] text-xs font-medium">{errorMsg}</div>
-              )}
-            </div>
-          </div>
         </div>
 
         {/* Similar Properties in the same District */}
@@ -476,6 +626,58 @@ function PropertyDetailContent() {
           </section>
         )}
       </main>
+
+      {lightboxOpen && prop.images && prop.images.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+          >
+            <X className="w-6 h-6" />
+          </button>
+          {prop.images.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const total = prop.images?.length || 1;
+                  setActiveImageIdx((idx) => (idx - 1 + total) % total);
+                }}
+                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/15 hover:bg-white/30 text-white cursor-pointer"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const total = prop.images?.length || 1;
+                  setActiveImageIdx((idx) => (idx + 1) % total);
+                }}
+                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/15 hover:bg-white/30 text-white cursor-pointer"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            </>
+          )}
+          <div className="max-w-5xl max-h-[85vh] flex flex-col items-center gap-3" onClick={(e) => e.stopPropagation()}>
+            <img
+              src={prop.images[activeImageIdx]?.image_url || prop.images[0].image_url}
+              alt={activeContent?.title || "Property photo"}
+              className="max-h-[78vh] w-auto rounded-xl object-contain"
+            />
+            <div className="text-xs text-white/80">
+              {prop.images[activeImageIdx]?.caption ? `${prop.images[activeImageIdx].caption} • ` : ""}
+              {activeImageIdx + 1} / {prop.images.length}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

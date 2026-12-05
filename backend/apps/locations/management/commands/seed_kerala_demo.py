@@ -114,13 +114,42 @@ class Command(BaseCommand):
         ensure_locality("kasaragod", "Kasaragod", "Kasaragod Municipality", "MUNICIPALITY", "Kasaragod Town", "കാസർഗോഡ്", "कासरगोड", "Kasaragod", "671121", 74.9869, 12.4996)
 
         # 2. Organizations & 5-Role Demo Users (password: demo1234)
-        broker_org, _ = Organization.objects.get_or_create(
+        broker_org, _ = Organization.objects.update_or_create(
             name="Malabar Realty Partners",
-            defaults={"org_type": "BROKERAGE", "k_rera_reg_no": "K-RERA/AG/0091", "is_verified": True},
+            defaults={
+                "org_type": "BROKERAGE",
+                "k_rera_reg_no": "K-RERA/AG/0091",
+                "tagline": "Trusted Property Advisors Across Malabar & Central Kerala",
+                "bio": "K-RERA registered real estate advisory specializing in residential villas, commercial IT spaces, and verified land parcels across Kozhikode, Kochi, and Wayanad.",
+                "established_year": 2014,
+                "completed_projects_count": 32,
+                "operating_districts": ["Kozhikode", "Ernakulam", "Wayanad", "Kannur"],
+                "office_address": "Cyberpark Road, Kozhikode, Kerala - 673016",
+                "public_phone": "+91 90000 00002",
+                "public_email": "sales@malabarrealty.in",
+                "is_verified": True,
+            },
         )
-        builder_org, _ = Organization.objects.get_or_create(
+        builder_org, _ = Organization.objects.update_or_create(
             name="Skyline Kochi Developers",
-            defaults={"org_type": "BUILDER", "k_rera_reg_no": "K-RERA/BLD/0042", "is_verified": True},
+            defaults={
+                "org_type": "BUILDER",
+                "k_rera_reg_no": "K-RERA/BLD/0042",
+                "banner_url": "/images/properties/skyline-project.jpg",
+                "tagline": "Crafting Waterfront Sky Villas & Sustainable Urban Homes Across Kerala",
+                "bio": "Founded in 2004, Skyline Kochi Developers has delivered 18 landmark residential and commercial developments across Ernakulam, Thiruvananthapuram, and Thrissur with 100% K-RERA compliance.",
+                "established_year": 2004,
+                "completed_projects_count": 18,
+                "ongoing_projects_count": 4,
+                "total_sqft_delivered": "2.4M sq.ft",
+                "certifications": ["CREDAI Kerala Member", "IGBC Green Certified", "ISO 9001:2015"],
+                "operating_districts": ["Ernakulam", "Thiruvananthapuram", "Thrissur", "Kottayam"],
+                "office_address": "Marine Drive Tower, Shanmugham Road, Ernakulam, Kochi - 682031",
+                "public_phone": "+91 484 235 0042",
+                "public_email": "projects@skylinekochi.in",
+                "website_url": "https://skylinekochi.example.in",
+                "is_verified": True,
+            },
         )
 
         def ensure_user(username, first_name, role, phone, org=None, is_sub=False, is_super=False, topup=Decimal("0")):

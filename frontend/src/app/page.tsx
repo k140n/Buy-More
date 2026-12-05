@@ -52,6 +52,7 @@ export interface PropertyItem {
   nearby_landmarks?: { name: string; distance: string }[];
   k_rera_number: string;
   ownership_declared?: boolean;
+  organization?: number | null;
   is_featured: boolean;
   admin_feedback?: string;
   documents?: { id: number; doc_type: string; file_url: string }[];
@@ -63,6 +64,29 @@ export interface PropertyItem {
     reviewed_by_name: string;
     created_at: string;
   }[];
+  project_inventory?: {
+    id: number;
+    name: string;
+    k_rera_project_id: string;
+    possession_date?: string;
+    summary: Record<string, number>;
+    buildings: {
+      id: number;
+      name: string;
+      floors: {
+        id: number;
+        floor_number: number;
+        units: {
+          id: number;
+          unit_code: string;
+          bhk_label: string;
+          area_sqft: number;
+          price_inr: string;
+          status: string;
+        }[];
+      }[];
+    }[];
+  } | null;
   owner_name: string;
   organization_name: string;
   localized_contents: LocalizedContent[];

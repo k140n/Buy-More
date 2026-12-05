@@ -9,7 +9,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import AuditLog
+from apps.accounts.models import AuditLog, Organization
 from apps.accounts.permissions import IsAdminRole, IsListerRole
 from .models import (
     BuilderProject,
@@ -59,6 +59,48 @@ class ListingApprovalHistorySerializer(serializers.ModelSerializer):
         fields = ["id", "from_status", "to_status", "reason", "reviewed_by_name", "created_at"]
 
 
+def _serialize_builder_project(p: BuilderProject) -> dict:
+    counts = {"AVAILABLE": 0, "ON_HOLD": 0, "BOOKED": 0, "SOLD": 0}
+    buildings_out = []
+    for b in p.buildings.all():
+        floors_out = []
+        for f in b.floors.order_by("-floor_number"):
+            units_out = []
+            for u in f.units.all():
+                if u.status in counts:
+                    counts[u.status] += 1
+                units_out.append({
+                    "id": u.id,
+                    "unit_code": u.unit_code,
+                    "bhk_label": u.bhk_label,
+                    "area_sqft": u.area_sqft,
+                    "price_inr": str(u.price_inr),
+                    "status": u.status,
+                })
+            floors_out.append({
+                "id": f.id,
+                "floor_number": f.floor_number,
+                "units": units_out,
+            })
+        buildings_out.append({
+            "id": b.id,
+            "name": b.name,
+            "floors": floors_out,
+        })
+    return {
+        "id": p.id,
+        "name": p.name,
+        "k_rera_project_id": p.k_rera_project_id,
+        "district": p.district_id,
+        "district_name": p.district.name_en,
+        "locality_name": p.locality_name,
+        "possession_date": p.possession_date,
+        "is_approved": p.is_approved,
+        "summary": counts,
+        "buildings": buildings_out,
+    }
+
+
 class PropertySerializer(serializers.ModelSerializer):
     localized_contents = LocalizedContentSerializer(many=True, read_only=True)
     images = PropertyImageSerializer(many=True, read_only=True)
@@ -73,6 +115,7 @@ class PropertySerializer(serializers.ModelSerializer):
     organization_name = serializers.CharField(source="organization.name", read_only=True, default="")
     lat = serializers.SerializerMethodField()
     lng = serializers.SerializerMethodField()
+    project_inventory = serializers.SerializerMethodField()
 
     class Meta:
         model = Property
@@ -113,11 +156,13 @@ class PropertySerializer(serializers.ModelSerializer):
             "admin_feedback",
             "approved_at",
             "owner_name",
+            "organization",
             "organization_name",
             "localized_contents",
             "images",
             "documents",
             "approval_history",
+            "project_inventory",
             "created_at",
         ]
 
@@ -126,6 +171,19 @@ class PropertySerializer(serializers.ModelSerializer):
 
     def get_lng(self, obj):
         return obj.coordinates.x if obj.coordinates else None
+
+    def get_project_inventory(self, obj):
+        if obj.category != "PROJECTS":
+            return None
+        qs = BuilderProject.objects.select_related("district").prefetch_related("buildings__floors__units").filter(
+            is_approved=True
+        )
+        proj = None
+        if obj.k_rera_number:
+            proj = qs.filter(k_rera_project_id=obj.k_rera_number).first()
+        if not proj and obj.organization_id:
+            proj = qs.filter(organization_id=obj.organization_id).first()
+        return _serialize_builder_project(proj) if proj else None
 
 
 class PublicPropertyListCreateView(generics.ListCreateAPIView):
@@ -581,48 +639,245 @@ class AdminPropertyDecisionView(APIView):
         return Response(PropertySerializer(prop).data)
 
 
+def _can_manage_builder_project(user, project: BuilderProject) -> bool:
+    if user.has_role("ADMIN"):
+        return True
+    return user.has_role("BUILDER") and user.organization_id == project.organization_id
+
+
 class BuilderInventoryView(APIView):
     """Returns Builder Projects -> Buildings -> Floors -> Units inventory."""
 
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        projects = BuilderProject.objects.prefetch_related("buildings__floors__units").all()
-        if not request.user.has_role("ADMIN") and request.user.organization_id:
-            projects = projects.filter(organization_id=request.user.organization_id)
-        out = []
-        for p in projects:
-            out.append({
-                "id": p.id,
-                "name": p.name,
-                "k_rera_project_id": p.k_rera_project_id,
-                "locality_name": p.locality_name,
-                "possession_date": p.possession_date,
-                "buildings": [
-                    {
-                        "id": b.id,
-                        "name": b.name,
-                        "floors": [
-                            {
-                                "id": f.id,
-                                "floor_number": f.floor_number,
-                                "units": [
-                                    {
-                                        "id": u.id,
-                                        "unit_code": u.unit_code,
-                                        "bhk_label": u.bhk_label,
-                                        "area_sqft": u.area_sqft,
-                                        "price_inr": str(u.price_inr),
-                                        "status": u.status,
-                                    }
-                                    for u in f.units.all()
-                                ],
-                            }
-                            for f in b.floors.order_by("-floor_number")
-                        ],
-                    }
-                    for b in p.buildings.all()
-                ],
-            })
-        return Response(out)
+        projects = BuilderProject.objects.select_related("district").prefetch_related("buildings__floors__units").all()
+        if not request.user.has_role("ADMIN"):
+            if request.user.organization_id:
+                projects = projects.filter(organization_id=request.user.organization_id)
+            else:
+                return Response([])
+        return Response([_serialize_builder_project(p) for p in projects])
+
+
+class BuilderProjectCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        if not (request.user.has_role("ADMIN") or request.user.has_role("BUILDER")):
+            return Response({"detail": "Only Builders or Admin can create projects."}, status=status.HTTP_403_FORBIDDEN)
+        data = request.data
+        name = (data.get("name") or "").strip()
+        district_id = data.get("district")
+        locality_name = (data.get("locality_name") or "").strip()
+        k_rera = (data.get("k_rera_project_id") or "").strip()
+        if not name or not district_id or not locality_name:
+            return Response({"detail": "name, district, and locality_name are required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        org = request.user.organization
+        if not org:
+            if request.user.has_role("ADMIN"):
+                org = Organization.objects.filter(org_type="BUILDER").first()
+            if not org:
+                org = Organization.objects.create(
+                    name=f"{request.user.first_name or request.user.username} Developers",
+                    org_type="BUILDER",
+                    k_rera_reg_no=k_rera,
+                )
+                if request.user.has_role("BUILDER"):
+                    request.user.organization = org
+                    request.user.save(update_fields=["organization"])
+
+        proj = BuilderProject.objects.create(
+            organization=org,
+            name=name,
+            k_rera_project_id=k_rera,
+            district_id=int(district_id),
+            locality_name=locality_name,
+            possession_date=(data.get("possession_date") or "").strip(),
+            is_approved=request.user.has_role("ADMIN"),
+        )
+        initial_tower = (data.get("initial_building") or "").strip()
+        if initial_tower:
+            Building.objects.create(project=proj, name=initial_tower)
+        AuditLog.objects.create(
+            actor=request.user,
+            action="BUILDER_PROJECT_CREATED",
+            target_type="BuilderProject",
+            target_id=str(proj.id),
+            details={"name": proj.name},
+        )
+        return Response({"id": proj.id, "name": proj.name}, status=status.HTTP_201_CREATED)
+
+
+class BuilderBuildingCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, project_id):
+        proj = generics.get_object_or_404(BuilderProject, pk=project_id)
+        if not _can_manage_builder_project(request.user, proj):
+            return Response({"detail": "Not authorized for this project."}, status=status.HTTP_403_FORBIDDEN)
+        name = (request.data.get("name") or "").strip()
+        if not name:
+            return Response({"detail": "Building/Tower name is required."}, status=status.HTTP_400_BAD_REQUEST)
+        b = Building.objects.create(project=proj, name=name)
+        return Response({"id": b.id, "name": b.name}, status=status.HTTP_201_CREATED)
+
+
+class BuilderFloorCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, building_id):
+        b = generics.get_object_or_404(Building, pk=building_id)
+        if not _can_manage_builder_project(request.user, b.project):
+            return Response({"detail": "Not authorized for this building."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            floor_num = int(request.data.get("floor_number"))
+        except (TypeError, ValueError):
+            return Response({"detail": "Valid floor_number integer is required."}, status=status.HTTP_400_BAD_REQUEST)
+        fl, _ = Floor.objects.get_or_create(building=b, floor_number=floor_num)
+        return Response({"id": fl.id, "floor_number": fl.floor_number}, status=status.HTTP_201_CREATED)
+
+
+class BuilderUnitCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, floor_id):
+        fl = generics.get_object_or_404(Floor, pk=floor_id)
+        if not _can_manage_builder_project(request.user, fl.building.project):
+            return Response({"detail": "Not authorized for this floor."}, status=status.HTTP_403_FORBIDDEN)
+        data = request.data
+        unit_code = (data.get("unit_code") or "").strip()
+        bhk_label = (data.get("bhk_label") or "").strip()
+        if not unit_code or not bhk_label or not data.get("area_sqft") or not data.get("price_inr"):
+            return Response(
+                {"detail": "unit_code, bhk_label, area_sqft, and price_inr are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        unit_status = data.get("status", "AVAILABLE")
+        if unit_status not in ("AVAILABLE", "ON_HOLD", "BOOKED", "SOLD"):
+            unit_status = "AVAILABLE"
+        u = ProjectUnit.objects.create(
+            floor=fl,
+            unit_code=unit_code,
+            bhk_label=bhk_label,
+            area_sqft=int(data["area_sqft"]),
+            price_inr=Decimal(str(data["price_inr"])),
+            status=unit_status,
+        )
+        return Response({"id": u.id, "unit_code": u.unit_code, "status": u.status}, status=status.HTTP_201_CREATED)
+
+
+class BuilderUnitUpdateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, unit_id):
+        u = generics.get_object_or_404(ProjectUnit, pk=unit_id)
+        if not _can_manage_builder_project(request.user, u.floor.building.project):
+            return Response({"detail": "Not authorized for this unit."}, status=status.HTTP_403_FORBIDDEN)
+        data = request.data
+        if data.get("unit_code"):
+            u.unit_code = str(data["unit_code"]).strip()
+        if data.get("bhk_label"):
+            u.bhk_label = str(data["bhk_label"]).strip()
+        if data.get("area_sqft") not in (None, ""):
+            u.area_sqft = int(data["area_sqft"])
+        new_status = data.get("status")
+        if new_status in ("AVAILABLE", "ON_HOLD", "BOOKED", "SOLD"):
+            u.status = new_status
+        if data.get("price_inr") not in (None, ""):
+            u.price_inr = Decimal(str(data["price_inr"]))
+        u.save()
+        AuditLog.objects.create(
+            actor=request.user,
+            action="BUILDER_UNIT_UPDATED",
+            target_type="ProjectUnit",
+            target_id=str(u.id),
+            details={"unit_code": u.unit_code, "status": u.status, "price_inr": str(u.price_inr)},
+        )
+        return Response({
+            "id": u.id,
+            "unit_code": u.unit_code,
+            "bhk_label": u.bhk_label,
+            "area_sqft": u.area_sqft,
+            "status": u.status,
+            "price_inr": str(u.price_inr),
+        })
+
+    def delete(self, request, unit_id):
+        u = generics.get_object_or_404(ProjectUnit, pk=unit_id)
+        if not _can_manage_builder_project(request.user, u.floor.building.project):
+            return Response({"detail": "Not authorized for this unit."}, status=status.HTTP_403_FORBIDDEN)
+        code = u.unit_code
+        u.delete()
+        AuditLog.objects.create(
+            actor=request.user,
+            action="BUILDER_UNIT_DELETED",
+            target_type="ProjectUnit",
+            target_id=str(unit_id),
+            details={"unit_code": code},
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class BuilderProjectDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, project_id):
+        proj = generics.get_object_or_404(BuilderProject, pk=project_id)
+        if not _can_manage_builder_project(request.user, proj):
+            return Response({"detail": "Not authorized for this project."}, status=status.HTTP_403_FORBIDDEN)
+        data = request.data
+        if (data.get("name") or "").strip():
+            proj.name = data["name"].strip()
+        if "k_rera_project_id" in data:
+            proj.k_rera_project_id = (data.get("k_rera_project_id") or "").strip()
+        if data.get("district"):
+            proj.district_id = int(data["district"])
+        if (data.get("locality_name") or "").strip():
+            proj.locality_name = data["locality_name"].strip()
+        if "possession_date" in data:
+            proj.possession_date = (data.get("possession_date") or "").strip()
+        proj.save()
+        return Response(_serialize_builder_project(proj))
+
+    def delete(self, request, project_id):
+        proj = generics.get_object_or_404(BuilderProject, pk=project_id)
+        if not _can_manage_builder_project(request.user, proj):
+            return Response({"detail": "Not authorized for this project."}, status=status.HTTP_403_FORBIDDEN)
+        proj.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class BuilderBuildingDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, building_id):
+        b = generics.get_object_or_404(Building, pk=building_id)
+        if not _can_manage_builder_project(request.user, b.project):
+            return Response({"detail": "Not authorized for this building."}, status=status.HTTP_403_FORBIDDEN)
+        name = (request.data.get("name") or "").strip()
+        if not name:
+            return Response({"detail": "Building name is required."}, status=status.HTTP_400_BAD_REQUEST)
+        b.name = name
+        b.save(update_fields=["name"])
+        return Response({"id": b.id, "name": b.name})
+
+    def delete(self, request, building_id):
+        b = generics.get_object_or_404(Building, pk=building_id)
+        if not _can_manage_builder_project(request.user, b.project):
+            return Response({"detail": "Not authorized for this building."}, status=status.HTTP_403_FORBIDDEN)
+        b.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class BuilderFloorDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, floor_id):
+        fl = generics.get_object_or_404(Floor, pk=floor_id)
+        if not _can_manage_builder_project(request.user, fl.building.project):
+            return Response({"detail": "Not authorized for this floor."}, status=status.HTTP_403_FORBIDDEN)
+        fl.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 

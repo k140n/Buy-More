@@ -261,7 +261,11 @@ function ListingEditorContent() {
       await apiUpload(`/properties/${params.id}/images/`, fd);
       setPhotoFile(null);
       setPhotoCaption("");
-      setMessage("Gallery photo uploaded and published live.");
+      setMessage(
+        prop?.status === "PUBLISHED"
+          ? "Gallery photo uploaded and published live."
+          : "Gallery photo uploaded."
+      );
       await loadProperty();
     } catch (err) {
       setError((err as Error).message);
@@ -392,8 +396,12 @@ function ListingEditorContent() {
         setMessage(
           `Changes saved (${res.material_changed.length ? `material fields: ${res.material_changed.join(", ")}` : "resubmission"}). Listing sent for Admin approval.`
         );
-      } else {
+      } else if (res.property.status === "PUBLISHED") {
         setMessage("Minor edits saved and updated live on the marketplace without re-approval.");
+      } else {
+        setMessage(
+          `Changes saved. Your listing status is ${res.property.status.replace(/_/g, " ")} and is not live on the marketplace until Admin approves it.`
+        );
       }
       await loadProperty();
     } catch (err) {
